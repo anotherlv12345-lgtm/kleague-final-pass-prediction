@@ -9,7 +9,7 @@ from torch.nn.utils.rnn import pad_sequence, pack_padded_sequence
 from torch.utils.data import Dataset, DataLoader
 
 BATCH_SIZE = 64
-EPOCHS = 5
+EPOCHS = 20
 LR = 1e-3
 HIDDEN_DIM = 64
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
@@ -160,14 +160,20 @@ for epoch in range(1, EPOCHS + 1):
 
             dist = np.sqrt((pred_x - true_x) ** 2 + (pred_y - true_y) ** 2)
             dists.append(dist)
+            
+        all_dist = np.concatenate(dists)  # shape: [num_valid_episodes]
 
-    mean_dist = np.concatenate(dists).mean()  # 평균 유클리드 거리
+        mean_dist = all_dist.mean()
+        median_dist = np.median(all_dist)
+        p90_dist = np.percentile(all_dist, 90)
 
-    print(
-        f"[Epoch {epoch}] "
-        f"train_loss={train_loss:.4f} | "
-        f"valid_mean_dist={mean_dist:.4f}"
-    )
+        print(
+            f"[Epoch {epoch}] "
+            f"train_loss={train_loss:.4f} | "
+            f"valid_mean_dist={mean_dist:.4f} | "
+            f"valid_median_dist={median_dist:.4f} | "
+            f"valid_p90_dist={p90_dist:.4f}"
+        )
 
     # ----- BEST MODEL 업데이트 -----
     if mean_dist < best_dist:
