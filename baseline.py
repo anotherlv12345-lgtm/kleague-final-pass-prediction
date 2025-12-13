@@ -9,7 +9,7 @@ from torch.nn.utils.rnn import pad_sequence, pack_padded_sequence
 from torch.utils.data import Dataset, DataLoader
 
 BATCH_SIZE = 64
-EPOCHS = 20
+EPOCHS = 100
 LR = 1e-3
 HIDDEN_DIM = 64
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"

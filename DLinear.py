@@ -1,7 +1,7 @@
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from layers.Autoformer_EncDec import series_decomp
+from layers.Autoformer_EncDec_Masked import series_decomp
 
 
 class Model(nn.Module):
@@ -52,8 +52,8 @@ class Model(nn.Module):
             self.projection = nn.Linear(
                 configs.enc_in * configs.seq_len, configs.num_class)
 
-    def encoder(self, x):
-        seasonal_init, trend_init = self.decompsition(x)
+    def encoder(self, x, mask=None):
+        seasonal_init, trend_init = self.decompsition(x, mask=mask)
         seasonal_init, trend_init = seasonal_init.permute(
             0, 2, 1), trend_init.permute(0, 2, 1)
         if self.individual:
@@ -72,21 +72,21 @@ class Model(nn.Module):
         x = seasonal_output + trend_output
         return x.permute(0, 2, 1)
 
-    def forecast(self, x_enc):
+    def forecast(self, x_enc, mask=None):
         # Encoder
-        return self.encoder(x_enc)
+        return self.encoder(x_enc, mask=mask)
 
-    def imputation(self, x_enc):
+    def imputation(self, x_enc, mask=None):
         # Encoder
-        return self.encoder(x_enc)
+        return self.encoder(x_enc, mask=mask)
 
-    def anomaly_detection(self, x_enc):
+    def anomaly_detection(self, x_enc, mask=None):
         # Encoder
-        return self.encoder(x_enc)
+        return self.encoder(x_enc, mask=mask)
 
-    def classification(self, x_enc):
+    def classification(self, x_enc, mask=None):
         # Encoder
-        enc_out = self.encoder(x_enc)
+        enc_out = self.encoder(x_enc, mask=mask)
         # Output
         # (batch_size, seq_length * d_model)
         output = enc_out.reshape(enc_out.shape[0], -1)
@@ -96,15 +96,15 @@ class Model(nn.Module):
 
     def forward(self, x_enc, x_mark_enc, x_dec, x_mark_dec, mask=None):
         if self.task_name == 'long_term_forecast' or self.task_name == 'short_term_forecast':
-            dec_out = self.forecast(x_enc)
+            dec_out = self.forecast(x_enc, mask=mask)
             return dec_out[:, -self.pred_len:, :]  # [B, L, D]
         if self.task_name == 'imputation':
-            dec_out = self.imputation(x_enc)
+            dec_out = self.imputation(x_enc, mask=mask)
             return dec_out  # [B, L, D]
         if self.task_name == 'anomaly_detection':
-            dec_out = self.anomaly_detection(x_enc)
+            dec_out = self.anomaly_detection(x_enc, mask=mask)
             return dec_out  # [B, L, D]
         if self.task_name == 'classification':
-            dec_out = self.classification(x_enc)
+            dec_out = self.classification(x_enc, mask=mask)
             return dec_out  # [B, N]
         return None
